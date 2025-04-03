@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Scheduling Simulator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Process Scheduling Simulator</h1>
+        <label for="numProcesses">Number of Processes:</label>
+        <input type="number" id="numProcesses" min="1" required>
+        <button onclick="generateTable()">Generate Table</button>
+
+        <label for="scheduleType">Scheduling Algorithm:</label>
+        <select id="scheduleType">
+            <option value="FCFS">First Come First Serve (FCFS)</option>
+            <option value="SJF">Shortest Job First (Non-Preemptive)</option>
+        </select>
+        <input type="number" id="timeQuantum" placeholder="Time Quantum (RR)" min="1" style="display:none;">
+        
+        <table id="processTable"></table>
+        <button onclick="calculate()">Calculate</button>
+
+        <h2>Results</h2>
+        <table id="resultTable"></table>
+        <p id="averages"></p>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
