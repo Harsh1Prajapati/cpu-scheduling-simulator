@@ -1,65 +1,66 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-# Function to calculate scheduling results
-def calculate_scheduling(processes, scheduling_type, time_quantum=2):
+
+def schedule_processes(processes, algorithm):
+    """Run every process to the end, one after another, and return them in that order."""
+    waiting = sorted(processes, key=lambda p: p["arrival"])
+    done = []
+    time = 0
+    while waiting:
+        ready = [p for p in waiting if p["arrival"] <= time]
+        if not ready:
+            time = waiting[0]["arrival"]  # The CPU is idle until the next process arrives.
+            continue
+        # FCFS takes the first to arrive, SJF the shortest of those that have arrived.
+        current = min(ready, key=lambda p: p["burst"]) if algorithm == "SJF" else ready[0]
+        waiting.remove(current)
+        start = time
+        time += current["burst"]
+        turnaround = time - current["arrival"]
+        done.append(
+            {**current, "start": start, "completion": time, "turnaround": turnaround, "waiting": turnaround - current["burst"]}
+        )
+    return done
+
+
+def read_processes(data):
+    processes = []
+    for p in data.get("processes") or []:
+        arrival, burst = p.get("arrival"), p.get("burst")
+        if not isinstance(arrival, int) or not isinstance(burst, int) or arrival < 0 or burst < 1:
+            raise ValueError("Arrival time must be 0 or more and burst time 1 or more, in whole numbers.")
+        processes.append({"name": str(p.get("name", "")), "arrival": arrival, "burst": burst})
     if not processes:
-        return [], 0, 0
-
-    # Ensure processes have the required keys
-    for p in processes:
-        p["completion"] = 0
-        p["turnaround"] = 0
-        p["waiting"] = 0
-
-    # ✅ Fixed FCFS (First Come First Serve)
-    if scheduling_type == "FCFS":
-        processes.sort(key=lambda x: x["arrival"])
-        time = 0
-        for p in processes:
-            if time < p["arrival"]:
-                time = p["arrival"]
-            time += p["burst"]
-            p["completion"] = time
-            p["turnaround"] = p["completion"] - p["arrival"]
-            p["waiting"] = p["turnaround"] - p["burst"]
-
-    # ✅ Fixed SJF (Shortest Job First - Non-preemptive)
-    elif scheduling_type == "SJF":
-        processes.sort(key=lambda x: (x["arrival"], x["burst"]))
-        time = 0
-        for p in processes:
-            if time < p["arrival"]:
-                time = p["arrival"]
-            time += p["burst"]
-            p["completion"] = time
-            p["turnaround"] = p["completion"] - p["arrival"]
-            p["waiting"] = p["turnaround"] - p["burst"]
-
-    # ✅ Compute Average TAT & WT
-    total_tat = sum(p["turnaround"] for p in processes)
-    total_wt = sum(p["waiting"] for p in processes)
-    avg_tat = total_tat / len(processes)
-    avg_wt = total_wt / len(processes)
-
-    return processes, avg_tat, avg_wt
+        raise ValueError("Add at least one process.")
+    return processes
 
 
-# Home route
 @app.route("/")
 def index():
     return render_template("index.html")
 
 
-# API route for scheduling
 @app.route("/schedule", methods=["POST"])
 def schedule():
-    data = request.json
-    processes, avg_tat, avg_wt = calculate_scheduling(data["processes"], data["type"], data.get("time_quantum", 2))
-    return jsonify({"result": processes, "avg_tat": avg_tat, "avg_wt": avg_wt})
+    data = request.get_json(silent=True) or {}
+    if data.get("type") not in ("FCFS", "SJF"):
+        return jsonify({"error": "Choose FCFS or SJF."}), 400
+    try:
+        processes = read_processes(data)
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+    result = schedule_processes(processes, data["type"])
+    return jsonify(
+        {
+            "result": result,
+            "avg_tat": round(sum(p["turnaround"] for p in result) / len(result), 2),
+            "avg_wt": round(sum(p["waiting"] for p in result) / len(result), 2),
+        }
+    )
 
 
-# Run Flask App
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()
