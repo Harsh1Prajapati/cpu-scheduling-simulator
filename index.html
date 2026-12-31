@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPU Scheduling Simulator</title>
+  <meta name="description" content="Watch eight CPU scheduling algorithms run your processes step by step, with the reason for every choice.">
+  <meta name="theme-color" content="#eaf1e6">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23174f38'/%3E%3Cpath d='M5 9h9M14 16h7M21 23h6' stroke='%23eaf1e6' stroke-width='5'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Before the first paint, so the page never flashes in the wrong theme.
+    try { document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch {}
+  </script>
+</head>
+<body>
+  <header>
+    <h1>CPU Scheduling Simulator</h1>
+    <nav>
+      <button type="button" id="share">Copy link to this run</button>
+      <button type="button" id="theme" aria-label="Switch between light and dark"></button>
+      <a href="https://github.com/Harsh1Prajapati/cpu-scheduling-simulator">Source code</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="work" aria-labelledby="work-title">
+      <div class="head">
+        <h2 id="work-title">Processes</h2>
+        <label class="preset">Example
+          <select id="preset"></select>
+        </label>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Arrives</th><th scope="col">Burst</th><th scope="col" class="for-priority">Priority</th><th><span class="sr">Remove</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="row-buttons">
+        <button type="button" id="add">Add process</button>
+        <button type="button" id="random">Random</button>
+      </div>
+      <p class="hint for-priority">A lower number is a better priority.</p>
+      <div class="settings">
+        <label class="for-quantum">Time slice <input type="number" id="quantum" min="1" max="20" inputmode="numeric"></label>
+        <label>Cost of a switch <input type="number" id="switch-cost" min="0" max="5" inputmode="numeric"></label>
+      </div>
+      <p id="problem" role="alert"></p>
+    </section>
+
+    <section class="run" aria-labelledby="run-title">
+      <div id="algorithms" role="radiogroup" aria-label="Algorithm"></div>
+      <div class="about">
+        <h2 id="run-title"></h2>
+        <p id="about"></p>
+      </div>
+
+      <figure>
+        <div id="chart">
+          <div id="lanes"></div>
+          <div id="axis" aria-hidden="true"></div>
+          <div id="future" aria-hidden="true"></div>
+          <div id="tip" hidden></div>
+        </div>
+        <figcaption class="key"><span><i class="k-run"></i>running</span><span><i class="k-wait"></i>waiting</span><span class="k-switch-item"><i class="k-switch"></i>switching</span></figcaption>
+      </figure>
+
+      <div class="player">
+        <button type="button" id="play" class="main"></button>
+        <button type="button" id="back" aria-label="One step back">−1</button>
+        <button type="button" id="forward" aria-label="One step forward">+1</button>
+        <input type="range" id="time" min="0" step="1" aria-label="Time">
+        <output id="clock" for="time"></output>
+      </div>
+
+      <div class="moment" aria-live="polite">
+        <dl>
+          <div><dt>On the CPU</dt><dd id="now"></dd></div>
+          <div><dt>Ready queue</dt><dd id="queue"></dd></div>
+        </dl>
+        <p id="why"></p>
+      </div>
+    </section>
+
+    <section class="results" aria-labelledby="results-title">
+      <h2 id="results-title">Result for each process</h2>
+      <div class="scroll"><table id="results"></table></div>
+    </section>
+
+    <section class="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">Same processes, every algorithm</h2>
+      <p>Averages in time units, lower is better. Pick a row to see that run.</p>
+      <div class="scroll"><table id="compare"></table></div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
